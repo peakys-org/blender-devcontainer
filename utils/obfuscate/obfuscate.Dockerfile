@@ -93,7 +93,6 @@ RUN if [ -z "${PACKAGES:-}" ] || [ "${PACKAGES}" = "all" ]; then \
 FROM python:3.12-slim AS merge
 ARG PACKAGES
 WORKDIR /workspaces/development/
-COPY --from=python-3.15 /workspaces/development/obfuscated/ obfuscated/3.15/
 COPY --from=python-3.14 /workspaces/development/obfuscated/ obfuscated/3.14/
 COPY --from=python-3.13 /workspaces/development/obfuscated/ obfuscated/3.13/
 COPY --from=python-3.12 /workspaces/development/obfuscated/ obfuscated/3.12/
