@@ -3,7 +3,7 @@
 
 ARG PLATFORM_ARGS="--platform windows.x86_64 --platform linux.x86_64 --platform darwin.x86_64"
 ARG EXPIRE_DATE=366
-ARG EXTENSIONS="./development/extensions/"
+ARG EXTENSIONS="./extensions/"
 ARG PACKAGES
 
 FROM python:3.14-slim AS python-3.14
