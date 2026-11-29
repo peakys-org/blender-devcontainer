@@ -4,11 +4,12 @@
 
 set -euo pipefail
 
+ROOTDIR=$(dirname "$(dirname "$(realpath "$0")")")
+
 set -a
 [ -f "${ROOTDIR}/.env" ] && source "${ROOTDIR}/.env"
 set +a
 
-ROOTDIR=$(dirname "$(dirname "$(realpath "$0")")")
 
 readonly DOCKERFILE="${ROOTDIR}/utils/obfuscate/obfuscate.Dockerfile"
 readonly OUTPUT_DIR="${ROOTDIR}"
