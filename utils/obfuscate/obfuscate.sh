@@ -4,16 +4,15 @@
 
 set -euo pipefail
 
-ROOTDIR=$(dirname "$(dirname "$(realpath "$0")")")
+ROOTDIR=$(dirname "$(dirname "$(dirname "$(realpath "$0")")")")
 
 set -a
 [ -f "${ROOTDIR}/.env" ] && source "${ROOTDIR}/.env"
 set +a
 
-
 readonly DOCKERFILE="${ROOTDIR}/utils/obfuscate/obfuscate.Dockerfile"
 readonly OUTPUT_DIR="${ROOTDIR}"
-readonly EXTENSIONS=${ "${ROOTDIR}/$(basename $EXTENSIONS)":"${ROOTDIR}/extensions/"}
+readonly EXTENSIONS="$(basename "${EXTENSIONS:-extensions}")"
 
 packages=("$@")
 
