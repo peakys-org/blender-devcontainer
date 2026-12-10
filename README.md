@@ -4,11 +4,10 @@
 ## 使い方
 ### 開発中の Extension が存在する場合
 
-開発中の Blender Extension のディレクトリを [`/extensions/`](/extensions/) 直下に配置します。`.git/` はリポジトリのルートに残します。
+開発中の Blender Extension のディレクトリを [`/extensions/`](/extensions/) 直下に配置します。
 
 ```
 /EXTENSION/blender_manifest.toml ---> /EXTENSION/extensions/EXTENSION/blender_manifest.toml
-/EXTENSON/.git/ ---> /EXTENSION/.git/
 ```
 
 リポジトリのルートディレクトリと、[`/extensions/`](/extensions/) [*](#環境変数)直下の拡張機能のパッケージとしてのディレクトリが、同名である必要があります。これを回避するには、 この後の手順で配置される [`/.devcontainer/devcontainer.json`](/.devcontainer/devcontainer.json) において、
