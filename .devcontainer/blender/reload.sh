@@ -1,16 +1,20 @@
 # リポジトリのホットリロード
 EXTENSIONS="${EXTENSIONS:-/workspaces/development/extensions/}"
 REPOSITORY="${REPOSITORY:-/workspaces/development/repository/}"
+# 拡張機能をインストールするローカルリポジトリ
+REPO_ID="devcontainer"
 
 update_extension(){
     local EXTENSION="$1"
+    local MANIFEST="$EXTENSION/blender_manifest.toml"
+    local PACKAGE
+    # パッケージ名はマニフェストの id から取得する
+    PACKAGE="$(python -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["id"])' "$MANIFEST")" || return 1
+    local ZIP="${REPOSITORY}${PACKAGE}.zip"
     if blender/blender --command extension validate "$EXTENSION"; then
-        blender/blender --command extension build --source-dir "$EXTENSION" --output-dir "$REPOSITORY"
-        blender/blender --command extension server-generate --repo-dir "$REPOSITORY"
-        blender/blender --online-mode --command extension remove "$(basename "$EXTENSION")" || true
-        blender/blender --online-mode --command extension install --sync --enable "$(basename "$EXTENSION")" || true
-        blender/blender --online-mode --command extension sync
-        blender/blender --online-mode --command extension update --sync
+        blender/blender --command extension build --source-dir "$EXTENSION" --output-filepath "$ZIP"
+        blender/blender --command extension remove "${REPO_ID}.${PACKAGE}" || true
+        blender/blender --command extension install-file --repo "$REPO_ID" --enable "$ZIP"
     fi
 }
 update_all_extensions(){
@@ -34,8 +38,8 @@ init_repository(){
         chown -R "${DOCKER_USER}:${DOCKER_USER}" "$REPOSITORY"
         chmod -R 0755 "$REPOSITORY"
     fi
-    if ! blender --command extension repo-list 2>/dev/null | grep -q '^development:'; then
-        blender/blender --online-mode --command extension repo-add --name development --url "file://${REPOSITORY}index.json" --source USER development
+    if ! blender/blender --command extension repo-list 2>/dev/null | grep -q "^${REPO_ID}:"; then
+        blender/blender --command extension repo-add --name "$REPO_ID" --source USER "$REPO_ID"
     fi
     update_all_extensions
 }

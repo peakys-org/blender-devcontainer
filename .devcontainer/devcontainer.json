@@ -4,7 +4,8 @@
     "service": "devcontainer",
     "overrideCommand": true,
     "shutdownAction": "stopCompose",
-    "workspaceFolder": "/workspaces/development/extensions/${localWorkspaceFolderBasename}",
+    // "workspaceFolder": "/workspaces/development/extensions/${localWorkspaceFolderBasename}",
+    "workspaceFolder": "/workspaces/development/",
 	"features": {
         "ghcr.io/devcontainers/features/git-lfs:1": {},
         "ghcr.io/devcontainers/features/github-cli:1.1.3": {},

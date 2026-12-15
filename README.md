@@ -130,7 +130,7 @@ Dev Container は次の三種の Docker コンテナから成る Docker Compose 
 主なディレクトリ構成は次の通りです。    
 - `/workspaces/development/`: リポジトリがマウントされます。
 - [`/workspaces/development/extensions/`](/extensions/) [*](#環境変数): 直下のディレクトリが  Blender Extension パッケージです。このディレクトリを監視して Extension をホットリロードします。
-- [`/workspaces/development/repository/`](/repository/) [*](#環境変数): Blender Extension のリモートリポジトリとして使われます。
+- [`/workspaces/development/repository/`](/repository/) [*](#環境変数): ビルドされた Extension パッケージ ( `<package>.zip` ) の出力先です。
 - `/workspaces/blender/`: Blender が置かれます。
 
 Docker コンテナ上の Sway については [github.com/stephanlensky/swayvnc-chrome](https://github.com/stephanlensky/swayvnc-chrome) を援用しました。[stephanlensky](https://github.com/stephanlensky/) 様に御礼申し上げます。
@@ -162,6 +162,8 @@ tail -f --retry /workspaces/development/output-<blender-service>.log
 - `ESC` : Blender の現在のウィンドウを閉じます。
 
 ## Extensions ライフサイクル
+[`/.devcontainer/blender/reload.sh`](/.devcontainer/blender/reload.sh) は、[`/extensions/`](/extensions/) [*](#環境変数) 直下のパッケージが変更されるたびに以下を自動的に行います。Extension は Blender のローカルリポジトリ `devcontainer` にインストールされます。
+
 ### パッケージが Blender Extensions として有効であるかどうか確かめます[*](https://docs.blender.org/manual/ja/dev/advanced/command_line/extension_arguments.html#subcommand-build)。
 
 ```
@@ -173,16 +175,27 @@ tail -f --retry /workspaces/development/output-<blender-service>.log
 ### Extension をビルドします[*](https://docs.blender.org/manual/ja/dev/advanced/command_line/extension_arguments.html#subcommand-build)。
 
 ```
-/workspaces/<blender-service>/blender --command extension build --source-dir <package> --output-dir /workspaces/development/repository
+/workspaces/<blender-service>/blender --command extension build --source-dir <package> --output-filepath /workspaces/development/repository/<name>.zip
 ```
 
-`<package>` はBlender Extension パッケージのフルパスです。
+`<package>` はBlender Extension パッケージのフルパス、`<name>` はそのベースネームです。
 
-### リポジトリを更新します[*](https://docs.blender.org/manual/ja/dev/advanced/command_line/extension_arguments.html#subcommand-server-generate)。
+### ローカルリポジトリ `devcontainer` を作成します[*](https://docs.blender.org/manual/ja/dev/advanced/command_line/extension_arguments.html#subcommand-repo-add)。
 
 ```
-/workspaces/<blender-service>/blender --command extension server-generate --repo-dir /workspaces/development/repository
+/workspaces/<blender-service>/blender --command extension repo-add --name devcontainer --source USER devcontainer
 ```
+
+`--url` を指定しないため、ローカルリポジトリとして登録されます。初回のみ実行されます。
+
+### Extension をインストールします[*](https://docs.blender.org/manual/ja/dev/advanced/command_line/extension_arguments.html#subcommand-install-file)。
+
+```
+/workspaces/<blender-service>/blender --command extension remove devcontainer.<name>
+/workspaces/<blender-service>/blender --command extension install-file --repo devcontainer --enable /workspaces/development/repository/<name>.zip
+```
+
+インストール済みの Extension を削除してから、ビルドしたパッケージをインストールし有効化します。ローカルリポジトリのため、オンラインアクセスは不要です。`<name>` は manifest の `id` と一致している必要があります。
 
 ## ワークフロー [`/.github/workflows/`](/.github/workflows/)
 - [`template.yaml`](/.github/workflows/template.yaml) : Dev Container Template を公開します。
@@ -307,7 +320,7 @@ EXTENSIONS=/workspaces/development/extensions/
 ```shell:.env
 REPOSITORY=/workspaces/development/repository/
 ```
-Blender Extension のリポジトリとして利用するディレクトリです。
+ビルドされた Extension パッケージ ( `<package>.zip` ) の出力先となるディレクトリです。
 
 ## 課題
 - エラー対応

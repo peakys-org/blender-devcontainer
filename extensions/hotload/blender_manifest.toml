@@ -1,0 +1,17 @@
+schema_version = "1.0.0"
+
+id = "hotload"
+version = "1.0.0"
+name = "DevContainer Hot Reload"
+tagline = "Reload extensions in development when their sources change"
+maintainer = "加藤宏怜(@katohirosato)"
+type = "add-on"
+
+blender_version_min = "4.2.0"
+
+license = [
+  "SPDX:GPL-3.0-or-later",
+]
+
+[permissions]
+files = "Watch extension sources and link them into the local repository"
