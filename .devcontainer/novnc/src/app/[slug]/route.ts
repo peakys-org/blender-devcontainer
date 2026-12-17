@@ -23,7 +23,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   if (process.env.CODESPACE_NAME) {
     url = `https://${process.env.CODESPACE_NAME}-3000.${process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}/noVNC/vnc.html#path=wss://${process.env.CODESPACE_NAME}-${vncport}.${process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}/`;
   } else {
-    url = `http://localhost:3000/noVNC/vnc.html#path=wss://localhost:${vncport}/`;
+    url = `http://localhost:3000/noVNC/vnc.html#path=ws://localhost:${vncport}/`;
   }
   return NextResponse.redirect(url);
 }

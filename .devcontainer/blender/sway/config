@@ -6,5 +6,6 @@ bindsym --release Escape kill
 for_window [app_id="blender"] floating enable
 
 exec echo "export SWAYSOCK=$SWAYSOCK" > /tmp/sway-env
-exec wayvnc --transient-seat --render-cursor --verbose
-exec /opt/websockify/bin/websockify 0.0.0.0:${WAYVNC_PORT:-5900} 127.0.0.1:5901
+# 全コンテナが devcontainer のネットワーク名前空間を共有するため、wayvnc の内部ポートもサービスごとに変える。
+exec wayvnc --transient-seat --render-cursor --verbose 127.0.0.1 ${WAYVNC_INTERNAL_PORT:-5901}
+exec /opt/websockify/bin/websockify 0.0.0.0:${WAYVNC_PORT:-5900} 127.0.0.1:${WAYVNC_INTERNAL_PORT:-5901}

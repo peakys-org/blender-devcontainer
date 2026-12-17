@@ -10,9 +10,15 @@ yaml.indent(mapping=2, sequence=4, offset=2)
 
 with open('./blender_services.json', 'r') as f:
     services = json.load(f)
+# 全サービスが devcontainer のネットワーク名前空間を共有する (network_mode: service:devcontainer) ため、
+# websockify の公開ポート (port) と wayvnc の内部ポート (port + INTERNAL_PORT_OFFSET) はすべて重複してはならない。
+INTERNAL_PORT_OFFSET = 1000
+RESERVED_PORTS = {3000}  # novnc
 ports = [services[service]['port'] for service in services]
-if len(ports) != len(set(ports)):
-    raise ValueError('Duplicate ports found in blender_services.json')
+internal_ports = [port + INTERNAL_PORT_OFFSET for port in ports]
+all_ports = ports + internal_ports
+if len(all_ports) != len(set(all_ports)) or RESERVED_PORTS & set(all_ports):
+    raise ValueError(f'Duplicate ports found in blender_services.json (port, port+{INTERNAL_PORT_OFFSET} and {sorted(RESERVED_PORTS)} must all be unique)')
 
 with open('./.devcontainer/compose.yaml', 'r') as f:
     compose = yaml.load(f)
@@ -28,8 +34,9 @@ for service in services:
     compose['services'][service] = copy.deepcopy(compose['x-blender'])
     compose['services'][service]['build']['args'][0] = f'BLENDER_VERSION={version}'
     compose['services'][service]['image'] = f'ghcr.io/peakys-org/blender-devcontainer/blender:{version}'
+    compose['services'][service]['environment'][0] = f'WAYVNC_PORT={port}'
     compose['services'][service]['environment'][1] = f'SERVICE_NAME={service}'
-    compose['services'][service]['ports'][0] = f'{port}:5900'
+    compose['services'][service]['environment'][3] = f'WAYVNC_INTERNAL_PORT={port + INTERNAL_PORT_OFFSET}'
     compose['services'][service]['volumes'][0] = f'../:/workspaces/development/'
     compose['services'][service]['volumes'][1] = f'{service}:/workspaces/blender/'
     if resources:
