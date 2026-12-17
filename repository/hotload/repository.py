@@ -1,4 +1,5 @@
 import os
+import traceback
 from pathlib import Path
 
 import bpy
@@ -11,10 +12,10 @@ extensions: dict[Path, extension.Extension] = {}
 
 
 def scan() -> set[Path]:
-    value = os.getenv("REPOSITORY")
-    if not value:
+    repo = os.getenv("REPOSITORY")
+    if not repo:
         return set()
-    repository = Path(value)
+    repository = Path(repo)
     if not repository.is_dir():
         return set()
     return {
@@ -32,20 +33,28 @@ def timer():
     except OSError:
         return 5.0
     previous = set(extensions)
+    # Disable removed packages before the refresh drops them from Blender.
     for removed in previous - current:
-        extensions.pop(removed).unregister()
+        ext = extensions.pop(removed)
+        ext.unregister()
+        try:
+            ext.disable()
+        except Exception:
+            traceback.print_exc()
+    if previous != current:
+        bpy.ops.extensions.repo_refresh_all()
     for added in current - previous:
         ext = extension.Extension(added)
         ext.register()
         extensions[added] = ext
-    if previous != current:
-        bpy.ops.extensions.repo_refresh_all()
+        try:
+            ext.enable()
+        except Exception:
+            traceback.print_exc()
     return 5.0
-
 
 def register():
     bpy.app.timers.register(timer, persistent=True)
-
 
 def unregister():
     if bpy.app.timers.is_registered(timer):

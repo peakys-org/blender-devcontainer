@@ -1,5 +1,4 @@
 import sys
-import tomllib
 from pathlib import Path
 
 import addon_utils
@@ -22,19 +21,18 @@ class Extension:
         if bpy.app.timers.is_registered(self.timer):
             bpy.app.timers.unregister(self.timer)
 
-    def get_extension_id(self):
-        with (self.package / "blender_manifest.toml").open("rb") as file:
-            extension_id = tomllib.load(file)["id"]
-        return extension_id
-
     def get_module_name(self) -> str | None:
         repository = self.package.parent.resolve()
-        for repo in bpy.context.preferences.extensions.repos:
-            if not repo.enabled:
-                continue
-            if Path(repo.directory).resolve() == repository:
-                return f"bl_ext.{repo.module}.{self.get_extension_id()}"
-        return None
+        repo = next((r for r in bpy.context.preferences.extensions.repos if Path(r.directory).resolve() == repository), None)
+        return repo and repo.enabled and f"bl_ext.{repo.module}.{self.package.name}"
+
+    def enable(self):
+        module_name = self.get_module_name()
+        if module_name is None:
+            return
+        if module_name in bpy.context.preferences.addons:
+            return
+        addon_utils.enable(module_name, default_set=True, handle_error=None)
 
     def reload(self):
         module_name = self.get_module_name()
@@ -44,11 +42,22 @@ class Extension:
             return
 
         addon_utils.disable(module_name, default_set=False)
+        self.forget(module_name)
+        addon_utils.enable(module_name, default_set=False, handle_error=None)
 
+    def disable(self):
+        module_name = self.get_module_name()
+        if module_name is None:
+            return
+        if module_name not in bpy.context.preferences.addons:
+            return
+        addon_utils.disable(module_name, default_set=True)
+        self.forget(module_name)
+
+    @staticmethod
+    def forget(module_name):
         for name in [n for n in sys.modules if n == module_name or n.startswith(module_name + ".")]:
             del sys.modules[name]
-
-        addon_utils.enable(module_name, default_set=False, handle_error=None)
 
     def fingerprint(self) -> int:
         return hash(frozenset(

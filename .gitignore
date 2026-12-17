@@ -4,3 +4,7 @@
 output*.log
 obfuscate/
 portable/
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/*.pyd
