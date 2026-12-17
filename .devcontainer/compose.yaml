@@ -9,7 +9,6 @@ x-blender:
   environment:
     - WAYVNC_PORT=5900
     - SERVICE_NAME=<x-service-name>
-    - EXTENSIONS=${EXTENSIONS:-/workspaces/development/extensions/}
     - REPOSITORY=${REPOSITORY:-/workspaces/development/repository/}
   ports:
     - <x-port>:5900
@@ -39,7 +38,6 @@ services:
     image: ghcr.io/peakys-org/blender-devcontainer/devcontainer
     volumes: *id001
     environment:
-      - EXTENSIONS=${EXTENSIONS:-/workspaces/development/extensions/}
       - REPOSITORY=${REPOSITORY:-/workspaces/development/repository/}
   novnc:
     build:
@@ -64,7 +62,6 @@ services:
     environment:
       - WAYVNC_PORT=5900
       - SERVICE_NAME=blender-5.2
-      - EXTENSIONS=${EXTENSIONS:-/workspaces/development/extensions/}
       - REPOSITORY=${REPOSITORY:-/workspaces/development/repository/}
     ports:
       - 5903:5900

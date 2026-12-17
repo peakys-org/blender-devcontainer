@@ -48,7 +48,7 @@ while :; do
     if [ "$user_exit" -eq 1 ]; then
         break
     fi
-    blender/blender &>> development/output-${SERVICE_NAME}.log &
+    blender/blender --addons "$HOTLOAD_MODULE" &>> development/output-${SERVICE_NAME}.log &
     blender_pid=$!
     wait $blender_pid
 done
@@ -57,8 +57,6 @@ done
 cleanup() {
     user_exit=1
     echo "Stopping processes..."
-    kill -TERM $watch_pid 2>/dev/null
-    while ps -p $watch_pid > /dev/null 2>&1; do sleep 1; done
     kill -TERM $blender_pid 2>/dev/null
     while ps -p $blender_pid > /dev/null 2>&1; do sleep 1; done
     kill $sway_pid 2>/dev/null
@@ -73,11 +71,8 @@ trap cleanup TERM INT
 wait $blender_pid
 if [ $user_exit -ne 1 ]; then
     echo "Blender process completed."
-    kill $watch_pid 2>/dev/null
-    while ps -p $watch_pid > /dev/null 2>&1; do sleep 1; done
     kill $sway_pid 2>/dev/null
     while ps -p $sway_pid > /dev/null 2>&1; do sleep 1; done
     echo "Done."
 fi
-wait $watch_pid
 wait $sway_pid

@@ -4,20 +4,13 @@
 ## 使い方
 ### 開発中の Extension が存在する場合
 
-開発中の Blender Extension のディレクトリを [`/extensions/`](/extensions/) 直下に配置します。
+開発中の Blender Extension のディレクトリを [`/repository/`](/repository/) [*](#環境変数) 直下に配置します。
 
 ```
-/EXTENSION/blender_manifest.toml ---> /EXTENSION/extensions/EXTENSION/blender_manifest.toml
+/EXTENSION/blender_manifest.toml ---> /repository/EXTENSION/blender_manifest.toml
 ```
 
-リポジトリのルートディレクトリと、[`/extensions/`](/extensions/) [*](#環境変数)直下の拡張機能のパッケージとしてのディレクトリが、同名である必要があります。これを回避するには、 この後の手順で配置される [`/.devcontainer/devcontainer.json`](/.devcontainer/devcontainer.json) において、
-
-```
-    - "workspaceFolder": "/workspaces/development/extensions/${localWorkspaceFolderBasename}",
-    + "workspaceFolder": "/workspaces/development/extensions/",
-```
-
-などとする必要があります。
+[`/repository/`](/repository/) は Blender のローカルリポジトリそのものです。パッケージのソースコードをこのディレクトリで直接編集すると、[`hotload`](/repository/hotload/) Extension が変更を Blender に反映します。[`/repository/hotload/`](/repository/hotload/) も同じディレクトリに配置してください。
 
 ### [`/.devcontainer.json`](/.devcontainer.json) をプロジェクトルートにコピーします。
 
@@ -129,8 +122,7 @@ Dev Container は次の三種の Docker コンテナから成る Docker Compose 
 
 主なディレクトリ構成は次の通りです。    
 - `/workspaces/development/`: リポジトリがマウントされます。
-- [`/workspaces/development/extensions/`](/extensions/) [*](#環境変数): 直下のディレクトリが  Blender Extension パッケージです。このディレクトリを監視して Extension をホットリロードします。
-- [`/workspaces/development/repository/`](/repository/) [*](#環境変数): ビルドされた Extension パッケージ ( `<package>.zip` ) の出力先です。
+- [`/workspaces/development/repository/`](/repository/) [*](#環境変数): Blender のローカルリポジトリ `devcontainer` です。直下のディレクトリが Blender Extension パッケージです。[`hotload`](/repository/hotload/) Extension がこのディレクトリを監視して Extension をホットリロードします。
 - `/workspaces/blender/`: Blender が置かれます。
 
 Docker コンテナ上の Sway については [github.com/stephanlensky/swayvnc-chrome](https://github.com/stephanlensky/swayvnc-chrome) を援用しました。[stephanlensky](https://github.com/stephanlensky/) 様に御礼申し上げます。
@@ -161,42 +153,6 @@ tail -f --retry /workspaces/development/output-<blender-service>.log
 ( Sway へのキーバインドとして実装 )
 - `ESC` : Blender の現在のウィンドウを閉じます。
 
-## Extensions ライフサイクル
-[`/.devcontainer/blender/reload.sh`](/.devcontainer/blender/reload.sh) は、[`/extensions/`](/extensions/) [*](#環境変数) 直下のパッケージが変更されるたびに以下を自動的に行います。Extension は Blender のローカルリポジトリ `devcontainer` にインストールされます。
-
-### パッケージが Blender Extensions として有効であるかどうか確かめます[*](https://docs.blender.org/manual/ja/dev/advanced/command_line/extension_arguments.html#subcommand-build)。
-
-```
-/workspaces/<blender-service>/blender --command extension validate <package>
-```
-
-`<package>` は Blender Extension パッケージのフルパスです。
-
-### Extension をビルドします[*](https://docs.blender.org/manual/ja/dev/advanced/command_line/extension_arguments.html#subcommand-build)。
-
-```
-/workspaces/<blender-service>/blender --command extension build --source-dir <package> --output-filepath /workspaces/development/repository/<name>.zip
-```
-
-`<package>` はBlender Extension パッケージのフルパス、`<name>` はそのベースネームです。
-
-### ローカルリポジトリ `devcontainer` を作成します[*](https://docs.blender.org/manual/ja/dev/advanced/command_line/extension_arguments.html#subcommand-repo-add)。
-
-```
-/workspaces/<blender-service>/blender --command extension repo-add --name devcontainer --source USER devcontainer
-```
-
-`--url` を指定しないため、ローカルリポジトリとして登録されます。初回のみ実行されます。
-
-### Extension をインストールします[*](https://docs.blender.org/manual/ja/dev/advanced/command_line/extension_arguments.html#subcommand-install-file)。
-
-```
-/workspaces/<blender-service>/blender --command extension remove devcontainer.<name>
-/workspaces/<blender-service>/blender --command extension install-file --repo devcontainer --enable /workspaces/development/repository/<name>.zip
-```
-
-インストール済みの Extension を削除してから、ビルドしたパッケージをインストールし有効化します。ローカルリポジトリのため、オンラインアクセスは不要です。`<name>` は manifest の `id` と一致している必要があります。
-
 ## ワークフロー [`/.github/workflows/`](/.github/workflows/)
 - [`template.yaml`](/.github/workflows/template.yaml) : Dev Container Template を公開します。
 - [`image.yaml`](/.github/workflows/image.yaml) : Dev Container を構成するコンテナイメージを公開します。
@@ -214,11 +170,11 @@ tail -f --retry /workspaces/development/output-<blender-service>.log
 docker buildx build --output type=local,dest=. --file "./utils/obfuscate/obfuscate.Dockerfile" [--build-arg PACKAGES="<package1> <package2> ..."] .
 ```
 
-のようにして使います。[`/extesions/`](/extensions/) を `./extensions/` として参照できる場所で実行するか、パスを指定してフラグ `--build-arg extensions/` を渡します。
+のようにして使います。[`/repository/`](/repository/) [*](#環境変数) を `./repository/` として参照できる場所で実行するか、パスを指定してフラグ `--build-arg REPOSITORY=<path>` を渡します。難読化された結果は [`obfuscate/`](/obfuscate/) に出力されます。
 
-`<package1>`, `<package2>`, ... は [`extensions/`](/extensions/) 直下のパッケージとなるディレクトリのベースネームです。
-`[--build-arg PACKAGE="<package1> <package2> ..."]` は複数のパッケージを指定できます。
-省略した場合は [`extensions/`](/extensions/) 直下の全てのパッケージが対象となります。
+`<package1>`, `<package2>`, ... は [`repository/`](/repository/) 直下のパッケージとなるディレクトリのベースネームです。
+`[--build-arg PACKAGES="<package1> <package2> ..."]` は複数のパッケージを指定できます。
+省略した場合は [`repository/`](/repository/) 直下の全てのパッケージ ( [`hotload`](/repository/hotload/) を除く ) が対象となります。
 
 #### [`obfuscate.sh`](/utils/obfuscate/obfuscate.sh)
 
@@ -227,7 +183,7 @@ utils/obfuscate/obfuscate.sh [package1] [package2] ...
 ```
 のようにして使います。
 
-`[package1]`, `[package2]`, ... は [`extensions/`](/extensions/) 直下のパッケージのとなるディレクトリのベースネームです。0 個以上のパッケージを指定できます。指定されたパッケージが 0 個の場合、[`/extensions/`](extensions/) 直下の全てのパッケージが対象となります。
+`[package1]`, `[package2]`, ... は [`repository/`](/repository/) 直下のパッケージとなるディレクトリのベースネームです。0 個以上のパッケージを指定できます。指定されたパッケージが 0 個の場合、[`/repository/`](/repository/) 直下の全てのパッケージ ( [`hotload`](/repository/hotload/) を除く ) が対象となります。
 
 #### [`obfuscate.yaml`](/utils/obfuscate/obfuscate.yaml)
 GitHub Actions ワークフローとして使います。
@@ -237,7 +193,7 @@ cp utils/obfuscate/obfuscate.yaml .github/workflows/obfuscate.yaml
 ```
 
 `workflow_dispatch` は対象のパッケージを指定できます。それ以外の場合、
-[`extensions/`](/extensions/) 直下の全てのパッケージが対象となります。
+[`repository/`](/repository/) 直下の全てのパッケージ ( [`hotload`](/repository/hotload/) を除く ) が対象となります。
 
 ## 制限
 ### Visual Studio Code の拡張機能 `jacqueslucke.blender-development` は使えません。
@@ -302,25 +258,13 @@ Wayland における ネットワーク透過性については、
 
 ## 環境変数
 以下の環境変数を[`/.env`](/.env) ファイルに記述して設定できます。
-### `EXTENSIONS`
-```shell:.env
-EXTENSIONS=/workspaces/development/extensions/
-```
-直下のディレクトリを Blender Extensions のパーッケージとします。
-
-[`/.devconatiner/devcontainer.json`](/.devcontainer/devcontainer.json) において、次の部分を手動で書き換える必要があります。
-```json: /.devcontainer/devcontainer.json
-{
-    "workspaceFolder": "/workspaces/development/extensions/${localWorkspaceFolderBasename}",
-    "initializeCommand": "mkdir -p extensions/${localWorkspaceFolderBasename}",
-}
-```
-
 ### `REPOSITORY`
 ```shell:.env
 REPOSITORY=/workspaces/development/repository/
 ```
-ビルドされた Extension パッケージ ( `<package>.zip` ) の出力先となるディレクトリです。
+Blender のローカルリポジトリ ( `devcontainer` ) のディレクトリです。直下に置いた、`blender_manifest.toml` を含むディレクトリを Blender Extension のパッケージとします。パッケージのソースコードはこのディレクトリで直接編集します。
+
+このディレクトリ直下の [`hotload`](/repository/hotload/) Extension は、Blender の起動時に `--addons bl_ext.devcontainer.hotload` によって有効化されます。以降は `hotload` がリポジトリを監視し、パッケージの追加・削除・変更を Blender に反映します。
 
 ## 課題
 - エラー対応

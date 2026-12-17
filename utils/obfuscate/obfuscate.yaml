@@ -36,5 +36,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ env.PACKAGE }}-obfuscated
-          path: obfuscated/
+          path: obfuscate/
           retention-days: 1

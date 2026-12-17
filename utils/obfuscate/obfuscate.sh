@@ -12,12 +12,12 @@ set +a
 
 readonly DOCKERFILE="${ROOTDIR}/utils/obfuscate/obfuscate.Dockerfile"
 readonly OUTPUT_DIR="${ROOTDIR}"
-readonly EXTENSIONS="$(basename "${EXTENSIONS:-extensions}")"
+readonly REPOSITORY="$(basename "${REPOSITORY:-repository}")"
 
 packages=("$@")
 
 if [ ${#packages[@]} -eq 0 ]; then
-    docker buildx build --output type=local,dest="${OUTPUT_DIR}" --file "${DOCKERFILE}" --build-arg EXTENSIONS="${EXTENSIONS}" .
+    docker buildx build --output type=local,dest="${OUTPUT_DIR}" --file "${DOCKERFILE}" --build-arg REPOSITORY="${REPOSITORY}" .
 else
-    docker buildx build --output type=local,dest="${OUTPUT_DIR}" --file "${DOCKERFILE}" --build-arg EXTENSIONS="${EXTENSIONS}" --build-arg PACKAGES="${packages[*]}" .
+    docker buildx build --output type=local,dest="${OUTPUT_DIR}" --file "${DOCKERFILE}" --build-arg REPOSITORY="${REPOSITORY}" --build-arg PACKAGES="${packages[*]}" .
 fi
