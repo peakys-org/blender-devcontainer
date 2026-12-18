@@ -18,6 +18,9 @@
     },
     "customizations": {
         "vscode": {
+            "settings": {
+                "git.repositoryScanMaxDepth": 2
+            },
             "extensions": [
                 "github.copilot",
                 "github.copilot-chat",
@@ -47,7 +50,7 @@
             "label": "blender-5.2 (VNC WebSocket)"
         }
     },
-    "initializeCommand": "mkdir -p repository/${localWorkspaceFolderBasename}",
+    // "initializeCommand": "mkdir -p repository/${localWorkspaceFolderBasename}",
     "onCreateCommand": "python3 -m pip install --break-system-packages --upgrade pip fake-bpy-module",
     "postAttachCommand": "[ -n \"$CODESPACE_NAME\" ] && jq -r '.[].port' .devcontainer/blender_services.json | xargs -I{} gh codespace ports visibility {}:public -c $CODESPACE_NAME || true"
 }
