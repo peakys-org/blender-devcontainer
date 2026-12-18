@@ -38,41 +38,35 @@ while [ "$(swaymsg -t get_seats | jq 'length')" -le 1 ]; do
     sleep 1
 done
 
-# リポジトリのホットリロード
-start_hotreload
-
 # blender の起動
 export BLENDER_CUSTOM_SPLASH=/workspaces/development/.devcontainer/blender/sway/splash.png
 user_exit=0
-while :; do
-    if [ "$user_exit" -eq 1 ]; then
-        break
-    fi
-    blender/blender --addons "$HOTLOAD_MODULE" &>> development/output-${SERVICE_NAME}.log &
-    blender_pid=$!
-    wait $blender_pid
-done
+blender_pid=""
 
 # 終了時の処理の定義
+# set -e 下でも途中で抜けないよう、失敗し得るコマンドには || true を付ける。
 cleanup() {
     user_exit=1
     echo "Stopping processes..."
-    kill -TERM $blender_pid 2>/dev/null
-    while ps -p $blender_pid > /dev/null 2>&1; do sleep 1; done
-    kill $sway_pid 2>/dev/null
-    while ps -p $sway_pid > /dev/null 2>&1; do sleep 1; done
+    if [ -n "$blender_pid" ]; then
+        kill -TERM "$blender_pid" 2>/dev/null || true
+        while ps -p "$blender_pid" > /dev/null 2>&1; do sleep 1; done
+    fi
+    kill "$sway_pid" 2>/dev/null || true
+    while ps -p "$sway_pid" > /dev/null 2>&1; do sleep 1; done
     echo "Done."
 }
 
 # プロセスの終了(TERM)やINT(CTRL+C)を検知して、cleanup関数を実行する。
+# ループより前に設定しないと、ループ中のシグナルを処理できない。
 trap cleanup TERM INT
 
-# `wait`コマンドで、blenderのプロセスが終了するまで待つ。
-wait $blender_pid
-if [ $user_exit -ne 1 ]; then
-    echo "Blender process completed."
-    kill $sway_pid 2>/dev/null
-    while ps -p $sway_pid > /dev/null 2>&1; do sleep 1; done
-    echo "Done."
-fi
-wait $sway_pid
+# Blender が終了したら、ユーザーが停止するまで再起動する。
+while [ "$user_exit" -eq 0 ]; do
+    init_repository || echo "warning: hot reload setup failed" >&2
+    # start_hotreload の実行中に停止された場合は、Blender を起動しない。
+    blender/blender --addons "$HOTLOAD_MODULE" &> development/output-${SERVICE_NAME}.log &
+    blender_pid=$!
+    # Blender の異常終了やシグナルによる中断で set -e が発動しないようにする。
+    wait "$blender_pid" || true
+done

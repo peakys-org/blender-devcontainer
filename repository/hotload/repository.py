@@ -30,27 +30,18 @@ def scan() -> set[Path]:
 def timer():
     try:
         current = scan()
-    except OSError:
-        return 5.0
-    previous = set(extensions)
-    # Disable removed packages before the refresh drops them from Blender.
-    for removed in previous - current:
-        ext = extensions.pop(removed)
-        ext.unregister()
-        try:
-            ext.disable()
-        except Exception:
-            traceback.print_exc()
-    if previous != current:
-        bpy.ops.extensions.repo_refresh_all()
-    for added in current - previous:
-        ext = extension.Extension(added)
-        ext.register()
-        extensions[added] = ext
-        try:
-            ext.enable()
-        except Exception:
-            traceback.print_exc()
+        previous = set(extensions)
+        for removed in previous - current:
+            ext = extensions.pop(removed)
+            ext.unregister()
+        for added in current - previous:
+            ext = extension.Extension(added)
+            ext.register()
+            extensions[added] = ext
+        if previous != current:
+            bpy.ops.extensions.repo_refresh_all()
+    except Exception:
+        traceback.print_exc()
     return 5.0
 
 def register():

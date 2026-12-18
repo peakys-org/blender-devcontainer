@@ -2,62 +2,50 @@ import sys
 from pathlib import Path
 import importlib
 
-import addon_utils
 import bpy
-
+import tomllib
 
 class Extension:
     def __init__(self, package):
         self.package = Path(package)
-        self.previous = None
-
+        self.previous = self.fingerprint()
+        self.module = self.get_module_name()
+        self.type = self.extension_type()
     def register(self):
-        try:
-            self.previous = self.fingerprint()
-        except OSError:
-            self.previous = None
+        self.enable()
         bpy.app.timers.register(self.timer, persistent=True)
 
     def unregister(self):
         if bpy.app.timers.is_registered(self.timer):
             bpy.app.timers.unregister(self.timer)
+        self.disable()
 
     def get_module_name(self) -> str | None:
         repository = self.package.parent.resolve()
-        repo = next((r for r in bpy.context.preferences.extensions.repos if Path(r.directory).resolve() == repository), None)
-        return repo and repo.enabled and f"bl_ext.{repo.module}.{self.package.name}"
+        repo = next((r for r in bpy.context.preferences.extensions.repos if Path(r.directory).resolve() == repository and r.enabled), None)
+        return repo and f"bl_ext.{repo.module}.{self.package.name}"
+    
+    def extension_type(self) -> str | None:
+        manifest_file = self.package / "blender_manifest.toml"
+        with open(manifest_file, "rb") as f:
+            manifest = tomllib.load(f)
+        return manifest.get("type")
 
     def enable(self):
-        module_name = self.get_module_name()
-        if module_name is None:
-            return
-        if module_name in bpy.context.preferences.addons:
-            return
-        addon_utils.enable(module_name, default_set=True, handle_error=None)
+        if self.type == "add-on":
+            bpy.ops.preferences.addon_enable(module=self.module)
+    def disable(self):
+        if self.type == "add-on":
+            bpy.ops.preferences.addon_disable(module=self.module)
+        self.clear()
 
     def reload(self):
-        module_name = self.get_module_name()
-        if module_name is None:
-            return
-        if module_name not in bpy.context.preferences.addons:
-            return
-        addon_utils.disable(module_name, default_set=False)
-        self.forget(module_name)
-        addon_utils.enable(module_name, default_set=False, handle_error=None)
+        self.disable()
+        self.enable()
 
-    def disable(self):
-        module_name = self.get_module_name()
-        if module_name is None:
-            return
-        if module_name not in bpy.context.preferences.addons:
-            return
-        addon_utils.disable(module_name, default_set=True)
-        self.forget(module_name)
-
-    @staticmethod
-    def forget(module_name):
+    def clear(self):
         for module in sys.modules.copy():
-            if module == module_name or module.startswith(module_name + "."):
+            if module == self.module or module.startswith(self.module + "."):
                 del sys.modules[module]
         importlib.invalidate_caches()
 
@@ -73,13 +61,10 @@ class Extension:
     def timer(self):
         try:
             current = self.fingerprint()
-        except OSError:
-            return 0.25
-        if current != self.previous:
-            self.previous = current
-            try:
+            if current != self.previous:
+                self.previous = current
                 self.reload()
-            except Exception:
-                import traceback
-                traceback.print_exc()
+        except Exception:
+            import traceback
+            traceback.print_exc()
         return 0.25
