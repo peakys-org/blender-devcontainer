@@ -1,5 +1,6 @@
 import sys
 from pathlib import Path
+import importlib
 
 import addon_utils
 import bpy
@@ -40,7 +41,6 @@ class Extension:
             return
         if module_name not in bpy.context.preferences.addons:
             return
-
         addon_utils.disable(module_name, default_set=False)
         self.forget(module_name)
         addon_utils.enable(module_name, default_set=False, handle_error=None)
@@ -56,8 +56,10 @@ class Extension:
 
     @staticmethod
     def forget(module_name):
-        for name in [n for n in sys.modules if n == module_name or n.startswith(module_name + ".")]:
-            del sys.modules[name]
+        for module in sys.modules.copy():
+            if module == module_name or module.startswith(module_name + "."):
+                del sys.modules[module]
+        importlib.invalidate_caches()
 
     def fingerprint(self) -> int:
         return hash(frozenset(
