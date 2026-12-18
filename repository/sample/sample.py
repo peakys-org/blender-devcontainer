@@ -6,7 +6,7 @@ class SAMPLE_PT_hello_world(bpy.types.Panel):
     bl_region_type = "UI"
     bl_category = "Sample"
     def draw(self, context):
-        self.layout.label(text="developing now")
+        self.layout.label(text="Sample Extension is Rrunning.")
 
 def register():
     bpy.utils.register_class(SAMPLE_PT_hello_world)
