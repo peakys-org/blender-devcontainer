@@ -64,8 +64,10 @@ trap cleanup TERM INT
 # Blender が終了したら、ユーザーが停止するまで再起動する。
 while [ "$user_exit" -eq 0 ]; do
     init_repository || echo "warning: hot reload setup failed" >&2
+    init_mcp_addon || echo "warning: MCP add-on setup failed" >&2
     # start_hotreload の実行中に停止された場合は、Blender を起動しない。
-    blender/blender --addons "$HOTLOAD_MODULE" &> development/output-${SERVICE_NAME}.log &
+    # MCP アドオンはオンラインアクセスが無効だとサーバーを起動しないため、--online-mode を付ける。
+    blender/blender --online-mode --addons "${HOTLOAD_MODULE},${MCP_MODULE}" &> development/output-${SERVICE_NAME}.log &
     blender_pid=$!
     # Blender の異常終了やシグナルによる中断で set -e が発動しないようにする。
     wait "$blender_pid" || true
