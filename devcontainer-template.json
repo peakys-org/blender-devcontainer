@@ -1,6 +1,6 @@
 {
   "id": "blender-devcontainer",
-  "version": "0.0.29",
+  "version": "0.0.30",
   "name": "Blender in Dev Container",
   "description": "Blender in Dev Container",
   "documentationURL": "https://github.com/peakys-org/blender-devcontainer/",
