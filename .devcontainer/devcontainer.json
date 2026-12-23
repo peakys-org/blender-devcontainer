@@ -4,8 +4,7 @@
     "service": "devcontainer",
     "overrideCommand": true,
     "shutdownAction": "stopCompose",
-    // "workspaceFolder": "/workspaces/development/repository/eota_tools",
-    "workspaceFolder": "/workspaces/development/",
+    "workspaceFolder": "/workspaces/development/repository/${localWorkspaceFolderBasename}",
 	"features": {
         "ghcr.io/devcontainers/features/git-lfs:1": {},
         "ghcr.io/devcontainers/features/github-cli:1.1.3": {},
