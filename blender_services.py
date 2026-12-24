@@ -49,3 +49,18 @@ compose['services']['devcontainer']['volumes'] = compose['x-volumes']
 
 with open('./.devcontainer/compose.yaml', 'w') as f:
     yaml.dump(compose, f)
+
+
+with open('./.devcontainer/devcontainer.json', 'r') as f:
+    devcontainer = json.load(f)
+
+forward_ports = devcontainer.setdefault('forwardPorts', [])
+forward_ports += [services[service]['port'] for service in services]
+forward_ports = list(set(forward_ports))
+
+ports_attributes = devcontainer.setdefault('portsAttributes', {})
+ports_attributes.update({str(services[service]['port']): {'label': service} for service in services})
+
+with open('./.devcontainer/devcontainer.json', 'w') as f:
+    json.dump(devcontainer, f, indent=2)
+    f.write('\n')

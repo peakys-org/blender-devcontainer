@@ -4,7 +4,7 @@
     "service": "devcontainer",
     "overrideCommand": true,
     "shutdownAction": "stopCompose",
-    "workspaceFolder": "/workspaces/development/repository/${localWorkspaceFolderBasename}",
+    "workspaceFolder": "/workspaces/development/repository/eota_tools",
 	"features": {
         "ghcr.io/devcontainers/features/git-lfs:1": {},
         "ghcr.io/devcontainers/features/github-cli:1.1.3": {},
@@ -17,9 +17,6 @@
     },
     "customizations": {
         "vscode": {
-            "settings": {
-                "git.repositoryScanMaxDepth": 2
-            },
             "extensions": [
                 "github.copilot",
                 "github.copilot-chat",
@@ -34,22 +31,23 @@
                 "openai.chatgpt",
                 "yzhang.markdown-all-in-one",
                 "davidanson.vscode-markdownlint"
-            ]
+            ],
+            "settings": {
+                "git.repositoryScanMaxDepth": 2
+            }
         }
     },
-    // novnc と blender-* は network_mode: service:devcontainer で devcontainer のネットワークを共有しているため、
-    // devcontainer の localhost のポートとして転送できる。Blender サービスを追加したら、そのポートもここに追加する。
     "forwardPorts": [3000, 5903],
     "portsAttributes": {
         "3000": {
             "label": "noVNC",
-            "onAutoForward": "openBrowser"
+            "onAutoForward": "openPreview"
         },
         "5903": {
-            "label": "blender-5.2 (VNC WebSocket)"
+            "label": "Blender VNC"
         }
     },
-    // "initializeCommand": "mkdir -p repository/${localWorkspaceFolderBasename}",
+    "initializeCommand": "mkdir -p repository/${localWorkspaceFolderBasename}",
     "onCreateCommand": "python3 -m pip install --break-system-packages --upgrade pip fake-bpy-module",
-    "postAttachCommand": "[ -n \"$CODESPACE_NAME\" ] && jq -r '.[].port' .devcontainer/blender_services.json | xargs -I{} gh codespace ports visibility {}:public -c $CODESPACE_NAME || true"
+    "postAttachCommand": "[ -n \"$CODESPACE_NAME\" ] && jq -r '.[].port' .devcontainer/blender_services.json | xargs -I{} gh codespace ports visibility {}:public -c $CODESPACE_NAME || true && echo 'Open: http://localhost:3000 and run: tail -f --retry /workspaces/development/output-*log'"
 }
