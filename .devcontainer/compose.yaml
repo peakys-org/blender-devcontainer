@@ -26,7 +26,9 @@ x-blender:
 
 x-volumes: &id001
   - ../:/workspaces/development/
+  - blender-5.0:/workspaces/blender-5.0/
   - blender-5.2:/workspaces/blender-5.2/
+  - blender-5.3:/workspaces/blender-5.3/
 configs:
   novnc:
     file: ./blender_services.json
@@ -50,6 +52,32 @@ services:
     configs:
       - source: novnc
         target: /app/blender_services.json
+  blender-5.0:
+    privileged: true
+    build:
+      context: blender/
+      args:
+        - BLENDER_VERSION=5.0.0
+        - RENDER_GROUP_GID=997 # replace with GID of the group which owns the /dev/dri/renderD128 device
+    image: ghcr.io/peakys-org/blender-devcontainer/blender:5.0.0
+    network_mode: service:devcontainer
+    environment:
+      - WAYVNC_PORT=5902
+      - SERVICE_NAME=blender-5.0
+      - REPOSITORY=${REPOSITORY:-/workspaces/development/repository/}
+      - WAYVNC_INTERNAL_PORT=6902
+    volumes:
+      - ../:/workspaces/development/
+      - blender-5.0:/workspaces/blender/
+      - ../portable/:/workspaces/blender/portable/
+  # deploy:
+  #   resources:
+  #     reservations:
+  #       devices:
+  #         - driver: nvidia
+  #           capabilities: [gpu]
+  #           count: all
+
   blender-5.2:
     privileged: true
     build:
@@ -76,5 +104,33 @@ services:
   #           capabilities: [gpu]
   #           count: all
 
+  blender-5.3:
+    privileged: true
+    build:
+      context: blender/
+      args:
+        - BLENDER_VERSION=5.3.1
+        - RENDER_GROUP_GID=997 # replace with GID of the group which owns the /dev/dri/renderD128 device
+    image: ghcr.io/peakys-org/blender-devcontainer/blender:5.3.1
+    network_mode: service:devcontainer
+    environment:
+      - WAYVNC_PORT=5904
+      - SERVICE_NAME=blender-5.3
+      - REPOSITORY=${REPOSITORY:-/workspaces/development/repository/}
+      - WAYVNC_INTERNAL_PORT=6904
+    volumes:
+      - ../:/workspaces/development/
+      - blender-5.3:/workspaces/blender/
+      - ../portable/:/workspaces/blender/portable/
+  # deploy:
+  #   resources:
+  #     reservations:
+  #       devices:
+  #         - driver: nvidia
+  #           capabilities: [gpu]
+  #           count: all
+
 volumes:
+  blender-5.0:
   blender-5.2:
+  blender-5.3:
