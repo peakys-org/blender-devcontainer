@@ -1,0 +1,92 @@
+# cp utils/repository/repository.* repository/<EXTENSION>/.github/workflows/
+#
+# Publishes this repository's single Blender extension as a static Blender
+# extensions repository, served via GitHub Pages.
+#
+# Model: one GitHub repository holds one extension. The directory given by
+# EXTENSION_PATH (default ".", the repository root) is treated as the
+# extension. The workflow builds and validates it, generates a repository/
+# listing (index.json / index.html) with `extension server-generate`, and
+# deploys repository/ to GitHub Pages. The subscribe URL for Blender is then:
+#   https://<owner>.github.io/<repo>/index.json
+#
+# Setup in the extension repository:
+#   * Settings -> Pages -> Source: GitHub Actions.
+#   * When EXTENSION_PATH is the repository root, exclude CI/publishing files
+#     from the package in blender_manifest.toml, e.g.:
+#       [build]
+#       paths_exclude_pattern = ["__pycache__/", ".git", "*.zip", "/.github/", "/repository/"]
+
+name: Publish Blender extension repository
+
+on:
+  release:
+    types: [released]
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read    # read-only: the repository/ listing is not committed back
+  pages: write      # deploy to GitHub Pages
+  id-token: write   # authenticate the Pages deployment
+
+env:
+  # Directory treated as the extension. "." is the repository root.
+  EXTENSION_PATH: "."
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Install latest Blender
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            xvfb libgl1 libegl1 libxi6 libxxf86vm1 libxfixes3 \
+            libxrender1 libxkbcommon0 libsm6 libxkbcommon-x11-0
+
+          base="https://download.blender.org/release/"
+          series=$(curl -fsSL "$base" \
+            | grep -oE 'Blender[0-9]+\.[0-9]+' \
+            | sort -V -u | tail -n1)
+          [ -n "$series" ] || { echo "Could not determine latest Blender series." >&2; exit 1; }
+          file=$(curl -fsSL "${base}${series}/" \
+            | grep -oE "blender-[0-9]+\.[0-9]+\.[0-9]+-linux-x64\.tar\.xz" \
+            | sort -V -u | tail -n1)
+          [ -n "$file" ] || { echo "Could not find a linux-x64 build in ${series}." >&2; exit 1; }
+          url="${base}${series}/${file}"
+          echo "Downloading $url"
+          curl -fsSL "$url" -o /tmp/blender.tar.xz
+          sudo mkdir -p /opt/blender
+          sudo tar -xf /tmp/blender.tar.xz -C /opt/blender --strip-components=1
+          echo "/opt/blender" >> "$GITHUB_PATH"
+          /opt/blender/blender --version | head -n1
+
+      - name: Build extension and generate repository
+        run: .github/workflows/repository.sh "${EXTENSION_PATH}" repository
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: repository
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
