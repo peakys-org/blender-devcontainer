@@ -1,7 +1,13 @@
 output*.log
-obfuscate/
+/obfuscate/
 portable/
 **/__pycache__/
 **/*.pyc
 **/*.pyo
 **/*.pyd
+
+# Extensions cloned under repository/ are separate Git repositories.
+# To bundle another extension, add `!/repository/<name>/`.
+/repository/*
+!/repository/hotload/
+!/repository/sample/

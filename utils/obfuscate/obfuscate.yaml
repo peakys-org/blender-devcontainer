@@ -1,15 +1,19 @@
-# cp utils/obfuscate/obfuscate.yaml .github/workflows/obfuscate.yaml
+# cp utils/obfuscate/obfuscate.* repository/<EXTENSION>/.github/workflows/
 
 name: obfuscate Obfuscation
 
 on:
   release:
     types: [released]
+  push:
+    branches:
+      - main
   workflow_dispatch:
     inputs:
-      package:
-        description: 'Package to obfuscate (leave empty to obfuscate all packages)'
+      args:
+        description: 'Arguments for obfuscate.sh, e.g. --build-arg EXPIRE_DATE=30'
         required: false
+        type: string
         default: ''
 
 concurrency:
@@ -22,19 +26,23 @@ permissions:
 jobs:
   obfuscate:
     runs-on: ubuntu-latest
-    env:
-      PACKAGE: ${{ github.event.inputs.package || 'all' }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v2
       - name: Build with Docker Buildx
+        env:
+          ARGS: ${{ inputs.args }}
         run: |
-          utils/obfuscate/obfuscate.sh "$PACKAGE"
+          # Split ARGS into words, honoring quotes but without evaluating it as shell code.
+          words=$(xargs -r -n1 printf '%s\n' <<< "$ARGS")
+          args=()
+          [ -z "$words" ] || mapfile -t args <<< "$words"
+          .github/workflows/obfuscate.sh "${args[@]}"
       - name: Upload obfuscated artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.PACKAGE }}-obfuscated
+          name: obfuscated
           path: obfuscate/
           retention-days: 1

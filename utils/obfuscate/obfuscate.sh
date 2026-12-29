@@ -1,23 +1,17 @@
 #!/usr/bin/env bash
-# Usage: utils/obfuscate/obfuscate.sh [package1] [package2] ...
-# If no packages specified, obfuscates all packages
+# Usage: .github/workflows/obfuscate.sh [--build-arg <NAME>=<value>] ...
+# Obfuscates the whole repository. Intended to be run from the CI workflow,
+# with the current directory set to the repository root.
+# All arguments are passed to `docker buildx build` as is.
 
 set -euo pipefail
 
-ROOTDIR=$(dirname "$(dirname "$(dirname "$(realpath "$0")")")")
+SCRIPT_DIR=$(cd "$(dirname "$(realpath "$0")")" && pwd)
 
-set -a
-[ -f "${ROOTDIR}/.env" ] && source "${ROOTDIR}/.env"
-set +a
+readonly DOCKERFILE="${SCRIPT_DIR}/obfuscate.Dockerfile"
 
-readonly DOCKERFILE="${ROOTDIR}/utils/obfuscate/obfuscate.Dockerfile"
-readonly OUTPUT_DIR="${ROOTDIR}"
-readonly REPOSITORY="$(basename "${REPOSITORY:-repository}")"
-
-packages=("$@")
-
-if [ ${#packages[@]} -eq 0 ]; then
-    docker buildx build --output type=local,dest="${OUTPUT_DIR}" --file "${DOCKERFILE}" --build-arg REPOSITORY="${REPOSITORY}" .
-else
-    docker buildx build --output type=local,dest="${OUTPUT_DIR}" --file "${DOCKERFILE}" --build-arg REPOSITORY="${REPOSITORY}" --build-arg PACKAGES="${packages[*]}" .
-fi
+docker buildx build \
+    --output type=local,dest=. \
+    --file "${DOCKERFILE}" \
+    "$@" \
+    .

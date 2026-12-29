@@ -2,15 +2,13 @@
 # Dev Container 上の本物の Blender !
 
 ## 使い方
-### 開発中の Extension が存在する場合
 
-開発中の Blender Extension のディレクトリを [`/repository/`](/repository/) [*](#環境変数) 直下に配置します。
+### プロジェクトのリポジトリとなるディレクトリを作成します。
 
 ```
-/EXTENSION/blender_manifest.toml ---> /repository/EXTENSION/blender_manifest.toml
+mkdir EXTENSION
+cd EXTENSION
 ```
-
-[`/repository/`](/repository/) は Blender のローカルリポジトリそのものです。パッケージのソースコードをこのディレクトリで直接編集すると、[`hotload`](/repository/hotload/) Extension が変更を Blender に反映します。[`/repository/hotload/`](/repository/hotload/) も同じディレクトリに配置してください。
 
 ### [`/.devcontainer.json`](/.devcontainer.json) をプロジェクトルートにコピーします。
 
@@ -59,15 +57,19 @@ devcontainer up --workspace-folder .
 
 とします。
 
-### 以上のセットアップの代わりに、リポジトリ [`peakys-org/blender-devcontainer`](https://github.com/peakys-org/blender-devcontainer) をフォークしても良いです。
+### 以上のセットアップの代わりに、リポジトリ [`peakys-org/blender-devcontainer`](https://github.com/peakys-org/blender-devcontainer) を `git clone` しても良いです。
 
-フォークしたリポジトリにおいて、[`/blender_servicess.json`](/blender_services.json) を設定したうえで、 
+```
+git clone https://github.com/peakys-org/blender-devcontainer.git EXTENSION
+```
+
+`git clone` したリポジトリにおいて、[`/blender_servicess.json`](/blender_services.json) を設定したうえで、 
 ```
 postStartCommand.sh
 ```
 を実行してください。
 
-### Blender Dev Container を開始します。
+### 設定用の Blender Dev Container を開くことで、設定を反映します。
 [`/.devcontainer/devcontainer.json`](/.devcontainer/devcontainer.json) による Dev Container を開きます。
 
 ```
@@ -94,6 +96,14 @@ docker compose --file .devcontainer/compose.yaml down --volumes --remove-orphans
 ```
 などとします。
 
+### 開発中のリポジトリがある場合
+
+開発中の Extension のリポジトリ `EXTENSION` を、[`/repository/`](/repository/) [*](#環境変数) 直下に `git clone` します。
+
+```
+git -C /workspaces/development/repository/ clone https://github.com/OWNER/EXTENSION.git
+```
+
 ### ブラウザから、[`localhost:3000`](http://localhost:3000) にアクセスします。
 
 接続するバージョンの Blender を選択します。
@@ -102,7 +112,6 @@ docker compose --file .devcontainer/compose.yaml down --volumes --remove-orphans
 ```
 tail -f --retry /workspaces/development/output-*log
 ```
-
 
 ## 原理
 ### Docker Compose : [`/.devcontainer/compose.yaml`](/.devcontainer/compose.yaml)
@@ -162,38 +171,46 @@ tail -f --retry /workspaces/development/output-<blender-service>.log
 
 ## ユーティリティ [`/utils/`](/utils/)
 ### [`obfuscate/`](/utils/obfuscate/)
-[PyArmor](https://pyarmor.readthedocs.io/en/stable/) により、Python を難読化します。
-
-#### [`obfuscate.Dockerfile`](/utils/obfuscate/obfuscate.Dockerfile)
-
-```
-docker buildx build --output type=local,dest=. --file "./utils/obfuscate/obfuscate.Dockerfile" [--build-arg PACKAGES="<package1> <package2> ..."] .
-```
-
-のようにして使います。[`/repository/`](/repository/) [*](#環境変数) を `./repository/` として参照できる場所で実行するか、パスを指定してフラグ `--build-arg REPOSITORY=<path>` を渡します。難読化された結果は [`obfuscate/`](/obfuscate/) に出力されます。
-
-`<package1>`, `<package2>`, ... は [`repository/`](/repository/) 直下のパッケージとなるディレクトリのベースネームです。
-`[--build-arg PACKAGES="<package1> <package2> ..."]` は複数のパッケージを指定できます。
-省略した場合は [`repository/`](/repository/) 直下の全てのパッケージ ( [`hotload`](/repository/hotload/) を除く ) が対象となります。
-
-#### [`obfuscate.sh`](/utils/obfuscate/obfuscate.sh)
-
-```
-utils/obfuscate/obfuscate.sh [package1] [package2] ...
-```
-のようにして使います。
-
-`[package1]`, `[package2]`, ... は [`repository/`](/repository/) 直下のパッケージとなるディレクトリのベースネームです。0 個以上のパッケージを指定できます。指定されたパッケージが 0 個の場合、[`/repository/`](/repository/) 直下の全てのパッケージ ( [`hotload`](/repository/hotload/) を除く ) が対象となります。
+[PyArmor](https://pyarmor.readthedocs.io/en/stable/) により、Extension の Python を難読化します。
 
 #### [`obfuscate.yaml`](/utils/obfuscate/obfuscate.yaml)
-GitHub Actions ワークフローとして使います。
+GitHub Actions ワークフローです。`<EXTENSION>` の GitHub リポジトリにおいて、次の場合に `obfuscate.sh` を実行します。
+- `main` ブランチへのプッシュ
+- リリースの公開
+- 手動実行 ( `workflow_dispatch` )
+
+手動実行(`workflow_dispatch`)では、`obfuscate.sh` に渡す引数を、入力 `args` に一つの文字列としてそのまま記述します。指定できる値は [`obfuscate.Dockerfile`](#obfuscatedockerfile) を参照してください。
+
+GitHub CLI からは次のように実行します。
 
 ```
-cp utils/obfuscate/obfuscate.yaml .github/workflows/obfuscate.yaml
+gh workflow run obfuscate.yaml -f args='--build-arg EXPIRE_DATE=30'
 ```
 
-`workflow_dispatch` は対象のパッケージを指定できます。それ以外の場合、
-[`repository/`](/repository/) 直下の全てのパッケージ ( [`hotload`](/repository/hotload/) を除く ) が対象となります。
+難読化された結果は、アーティファクト `obfuscated` としてアップロードされます。
+
+#### [`obfuscate.sh`](/utils/obfuscate/obfuscate.sh)
+ローカルで実行する場合は、`<EXTENSION>` をカレントディレクトリとします。
+
+```
+obfuscate.sh [options]
+```
+
+難読化された結果は `<EXTENSION>/obfuscate/` に出力されます。
+
+引数はそのまま `docker buildx build` に渡されます。`--build-arg` で指定できる値は [`obfuscate.Dockerfile`](#obfuscatedockerfile) を参照してください。
+
+#### [`obfuscate.Dockerfile`](/utils/obfuscate/obfuscate.Dockerfile)
+`obfuscate.sh` を介さずに、直接ビルドすることもできます。
+
+```
+cd repository/<EXTENSION>/
+docker buildx build --output type=local,dest=. --file .github/workflows/obfuscate.Dockerfile .
+```
+
+次の値を `--build-arg <NAME>=<value>` で変更できます。`obfuscate.sh` にも同じ引数を渡せます。
+- `REPOSITORY` : 難読化の対象ディレクトリ。ビルドコンテキストからの相対パスで指定します。既定値は `.` です。Blender のローカルリポジトリを指す環境変数 [`REPOSITORY`](#repository) とは無関係です。
+- `EXPIRE_DATE` : 難読化されたコードの有効期限。既定値は `366` ( 日 ) です。期限を過ぎると動作しなくなります。
 
 ## 制限
 ### Visual Studio Code の拡張機能 `jacqueslucke.blender-development` は使えません。

@@ -6,8 +6,8 @@
         "ghcr.io/devcontainers/features/copilot-cli:1.1.4": {},
         "ghcr.io/devcontainers/features/node:2.1.2": {},
         "ghcr.io/anthropics/devcontainer-features/claude-code:1": {},
-        "ghcr.io/devcontainers/features/docker-in-docker:4.1.3": {},
-        "ghcr.io/devcontainers/features/python:1": {},
+        "ghcr.io/devcontainers/features/docker-in-docker:4.1.4": {},
+        "ghcr.io/devcontainers/features/python:1.8.2": {},
         "ghcr.io/devcontainers-extra/features/uv:1": {}
     },
     "customizations": {
@@ -30,7 +30,7 @@
         }
     },
     "onCreateCommand": "npm install -g @devcontainers/cli",
-    "postCreateCommand": "devcontainer templates apply --template-id ghcr.io/peakys-org/blender-devcontainer/blender-devcontainer --omit-paths '[\".git/*\", \".github/*\", \".gitignore\", \"blender_services.json\", \"novnc_setup/*\", \".devcontainer.json\"]'",
+    "postCreateCommand": "devcontainer templates apply --template-id ghcr.io/peakys-org/blender-devcontainer/blender-devcontainer --omit-paths '[\".git/*\", \".github/*\", \".gitignore\", \"blender_services.json\", \"novnc_setup/*\", \".devcontainer.json\", \".devcontainer/blender/sway/splash.png\"]'",
     "postStartCommand": "bash postStartCommand.sh"
     // "postAttachCommand": "devcontainer up --workspace-folder ."
 }

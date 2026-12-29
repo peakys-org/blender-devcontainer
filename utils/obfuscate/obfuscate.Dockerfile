@@ -1,16 +1,17 @@
-# Useage:
-# docker buildx build --output type=local,dest=development/ --file utils/obfuscate.Dockerfile [--build-arg PACKAGE=<packages>] .
+# Usage (from the root of the extension repository):
+# docker buildx build --output type=local,dest=. --file .github/workflows/obfuscate.Dockerfile .
 
+# Internal: shared by the stages below, not meant to be passed with --build-arg.
 ARG PLATFORM_ARGS="--platform windows.x86_64 --platform linux.x86_64 --platform darwin.x86_64"
+
+# Can be overridden with --build-arg.
 ARG EXPIRE_DATE=366
-ARG REPOSITORY="./repository/"
-ARG PACKAGES
+ARG REPOSITORY="."
 
 FROM python:3.14-slim AS python-3.14
 ARG PLATFORM_ARGS
 ARG EXPIRE_DATE
 ARG REPOSITORY
-ARG PACKAGES
 WORKDIR /workspaces/development/
 COPY ${REPOSITORY} repository/
 RUN python -m pip install --no-cache-dir pyarmor && \
@@ -19,19 +20,16 @@ RUN python -m pip install --no-cache-dir pyarmor && \
     python -m pip install --no-cache-dir pyarmor.cli.core.linux && \
     python -m pip install --no-cache-dir pyarmor.cli.core.darwin && \
     python -m pyarmor.cli cfg plugins + "MultiPythonPlugin"
-RUN if [ -z "${PACKAGES:-}" ] || [ "${PACKAGES}" = "all" ]; then \
-        PACKAGES=$(find repository/ -mindepth 1 -maxdepth 1 -type d ! -name hotload -exec basename {} \;); \
-    fi && \
-    for PACKAGE in ${PACKAGES}; do \
-        mkdir -p obfuscated/${PACKAGE} && cp -r repository/${PACKAGE}/ obfuscated/ && \
-        python -m pyarmor.cli -d generate ${PLATFORM_ARGS} -e ${EXPIRE_DATE} -O obfuscated/ -r -i repository/${PACKAGE}/; \
-    done
+RUN python -m pyarmor.cli -d generate ${PLATFORM_ARGS} -e ${EXPIRE_DATE} -O dist/ -r -i repository/ && \
+    mkdir -p obfuscated && \
+    cp -r repository/. obfuscated/ && \
+    cp -rf dist/repository/. obfuscated/ && \
+    rm -rf dist/
 
 FROM python:3.13-slim AS python-3.13
 ARG PLATFORM_ARGS
 ARG EXPIRE_DATE
 ARG REPOSITORY
-ARG PACKAGES
 WORKDIR /workspaces/development/
 COPY ${REPOSITORY} repository/
 RUN python -m pip install --no-cache-dir pyarmor && \
@@ -40,19 +38,16 @@ RUN python -m pip install --no-cache-dir pyarmor && \
     python -m pip install --no-cache-dir pyarmor.cli.core.linux && \
     python -m pip install --no-cache-dir pyarmor.cli.core.darwin && \
     python -m pyarmor.cli cfg plugins + "MultiPythonPlugin"
-RUN if [ -z "${PACKAGES:-}" ] || [ "${PACKAGES}" = "all" ]; then \
-        PACKAGES=$(find repository/ -mindepth 1 -maxdepth 1 -type d ! -name hotload -exec basename {} \;); \
-    fi && \
-    for PACKAGE in ${PACKAGES}; do \
-        mkdir -p obfuscated/${PACKAGE} && cp -r repository/${PACKAGE}/ obfuscated/ && \
-        python -m pyarmor.cli -d generate ${PLATFORM_ARGS} -e ${EXPIRE_DATE} -O obfuscated/ -r -i repository/${PACKAGE}/; \
-    done
+RUN python -m pyarmor.cli -d generate ${PLATFORM_ARGS} -e ${EXPIRE_DATE} -O dist/ -r -i repository/ && \
+    mkdir -p obfuscated && \
+    cp -r repository/. obfuscated/ && \
+    cp -rf dist/repository/. obfuscated/ && \
+    rm -rf dist/
 
 FROM python:3.12-slim AS python-3.12
 ARG PLATFORM_ARGS
 ARG EXPIRE_DATE
 ARG REPOSITORY
-ARG PACKAGES
 WORKDIR /workspaces/development/
 COPY ${REPOSITORY} repository/
 RUN python -m pip install --no-cache-dir pyarmor && \
@@ -61,19 +56,16 @@ RUN python -m pip install --no-cache-dir pyarmor && \
     python -m pip install --no-cache-dir pyarmor.cli.core.linux && \
     python -m pip install --no-cache-dir pyarmor.cli.core.darwin && \
     python -m pyarmor.cli cfg plugins + "MultiPythonPlugin"
-RUN if [ -z "${PACKAGES:-}" ] || [ "${PACKAGES}" = "all" ]; then \
-        PACKAGES=$(find repository/ -mindepth 1 -maxdepth 1 -type d ! -name hotload -exec basename {} \;); \
-    fi && \
-    for PACKAGE in ${PACKAGES}; do \
-        mkdir -p obfuscated/${PACKAGE} && cp -r repository/${PACKAGE}/ obfuscated/ && \
-        python -m pyarmor.cli -d generate ${PLATFORM_ARGS} -e ${EXPIRE_DATE} -O obfuscated/ -r -i repository/${PACKAGE}/; \
-    done
+RUN python -m pyarmor.cli -d generate ${PLATFORM_ARGS} -e ${EXPIRE_DATE} -O dist/ -r -i repository/ && \
+    mkdir -p obfuscated && \
+    cp -r repository/. obfuscated/ && \
+    cp -rf dist/repository/. obfuscated/ && \
+    rm -rf dist/
 
 FROM python:3.11-slim AS python-3.11
 ARG PLATFORM_ARGS
 ARG EXPIRE_DATE
 ARG REPOSITORY
-ARG PACKAGES
 WORKDIR /workspaces/development/
 COPY ${REPOSITORY} repository/
 RUN python -m pip install --no-cache-dir pyarmor && \
@@ -82,30 +74,20 @@ RUN python -m pip install --no-cache-dir pyarmor && \
     python -m pip install --no-cache-dir pyarmor.cli.core.linux && \
     python -m pip install --no-cache-dir pyarmor.cli.core.darwin && \
     python -m pyarmor.cli cfg plugins + "MultiPythonPlugin"
-RUN if [ -z "${PACKAGES:-}" ] || [ "${PACKAGES}" = "all" ]; then \
-        PACKAGES=$(find repository/ -mindepth 1 -maxdepth 1 -type d ! -name hotload -exec basename {} \;); \
-    fi && \
-    for PACKAGE in ${PACKAGES}; do \
-        mkdir -p obfuscated/${PACKAGE} && cp -r repository/${PACKAGE}/ obfuscated/ && \
-        python -m pyarmor.cli -d generate ${PLATFORM_ARGS} -e ${EXPIRE_DATE} -O obfuscated/ -r -i repository/${PACKAGE}/; \
-    done
+RUN python -m pyarmor.cli -d generate ${PLATFORM_ARGS} -e ${EXPIRE_DATE} -O dist/ -r -i repository/ && \
+    mkdir -p obfuscated && \
+    cp -r repository/. obfuscated/ && \
+    cp -rf dist/repository/. obfuscated/ && \
+    rm -rf dist/
 
 FROM python:3.12-slim AS merge
-ARG PACKAGES
 WORKDIR /workspaces/development/
-COPY --from=python-3.14 /workspaces/development/obfuscated/ obfuscated/3.14/
-COPY --from=python-3.13 /workspaces/development/obfuscated/ obfuscated/3.13/
-COPY --from=python-3.12 /workspaces/development/obfuscated/ obfuscated/3.12/
-COPY --from=python-3.11 /workspaces/development/obfuscated/ obfuscated/3.11/
+COPY --from=python-3.14 /workspaces/development/obfuscated/ versions/3.14/
+COPY --from=python-3.13 /workspaces/development/obfuscated/ versions/3.13/
+COPY --from=python-3.12 /workspaces/development/obfuscated/ versions/3.12/
+COPY --from=python-3.11 /workspaces/development/obfuscated/ versions/3.11/
 RUN python -m pip install --no-cache-dir pyarmor
-RUN if [ -z "${PACKAGES:-}" ] || [ "${PACKAGES}" = "all" ]; then \
-        PACKAGES=$(find obfuscated/ -mindepth 2 -maxdepth 2 -type d -exec basename {} \;); \
-    fi && \
-    for PACKAGE in ${PACKAGES}; do \
-        python -m pyarmor.cli.merge -O obfuscated/${PACKAGE} obfuscated/*/${PACKAGE}; \
-        rm -rf obfuscated/*/${PACKAGE} || true; \
-    done;\
-    find obfuscated/ -mindepth 1 -maxdepth 1 -type d -empty -exec rm -rf {} \; || true;
+RUN python -m pyarmor.cli.merge -O obfuscated/ versions/3.14/ versions/3.13/ versions/3.12/ versions/3.11/
 
 FROM scratch
 COPY --from=merge /workspaces/development/obfuscated/ /obfuscate/
